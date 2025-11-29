@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rony Nishad | Official Portfolio</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Framer Motion -->
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        neon: '#00f3ff',
+                        neonDark: '#00a3cc',
+                        darkBg: '#050505',
+                        cardBg: 'rgba(20, 20, 25, 0.6)',
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['Space Grotesk', 'monospace'],
+                    },
+                    backgroundImage: {
+                        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #050505;
+            color: white;
+            overflow-x: hidden;
+            cursor: none; /* Hide default cursor for custom one */
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00f3ff;
+            border-radius: 4px;
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-nav {
+            background: rgba(5, 5, 5, 0.7);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0, 243, 255, 0.1);
+        }
+
+        /* Neon Glows */
+        .neon-text {
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.7), 0 0 20px rgba(0, 243, 255, 0.5);
+        }
+        .neon-box {
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+        .neon-border:hover {
+            border-color: #00f3ff;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.4), inset 0 0 10px rgba(0, 243, 255, 0.2);
+        }
+
+        /* Custom Cursor */
+        .cursor-dot,
+        .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #00f3ff;
+        }
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #00f3ff;
+            transition: width 0.2s, height 0.2s;
+        }
+        
+        /* Floating Animation */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        /* Loader */
+        .loader-container {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        const { motion, useScroll, useTransform, AnimatePresence } = window.Motion;
+
+        // --- Icons ---
+        const Icon = ({ name, size = 24, className }) => {
+            const lucideIcons = window.lucide.icons;
+            const IconComponent = lucideIcons[name]; // Try to get from global map
+            
+            // Fallback manual map for common icons if global access is tricky in strict mode
+            if (!IconComponent) return <span className={className}>•</span>;
+
+            // Render SVG manually since we are in a pure React/Babel env without lucide-react package import
+            // Actually, lucide-react isn't imported, we have lucide script.
+            // We need to create a wrapper or use the lucide.createIcons approach, 
+            // OR simpler: use an SVG string approach. 
+            // For this environment, let's use a simpler SVG set for reliability.
+            return (
+                <i data-lucide={name} className={className} style={{ width: size, height: size, display: 'inline-block' }}></i>
+            );
+        };
+
+        // Helper to refresh icons
+        const useLucide = () => {
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            });
+        };
+
+        // --- Components ---
+
+        const CustomCursor = () => {
+            const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+            
+            useEffect(() => {
+                const handleMouseMove = (event) => {
+                    setMousePos({ x: event.clientX, y: event.clientY });
+                };
+                window.addEventListener('mousemove', handleMouseMove);
+                return () => window.removeEventListener('mousemove', handleMouseMove);
+            }, []);
+
+            return (
+                <>
+                    <div 
+                        className="cursor-dot hidden md:block" 
+                        style={{ left: `${mousePos.x}px`, top: `${mousePos.y}px` }}
+                    />
+                    <div 
+                        className="cursor-outline hidden md:block" 
+                        style={{ 
+                            left: `${mousePos.x}px`, 
+                            top: `${mousePos.y}px`,
+                            transition: 'left 0.1s ease-out, top 0.1s ease-out' 
+                        }}
+                    />
+                </>
+            );
+        };
+
+        const Loader = ({ setLoading }) => {
+            return (
+                <motion.div 
+                    className="loader-container"
+                    initial={{ opacity: 1 }}
+                    animate={{ opacity: 0 }}
+                    transition={{ duration: 1, delay: 2, ease: "easeInOut" }}
+                    onAnimationComplete={() => setLoading(false)}
+                >
+                    <div className="text-center">
+                        <motion.h1 
+                            className="text-4xl md:text-6xl font-bold font-mono text-white"
+                            initial={{ scale: 0.8, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ duration: 0.5 }}
+                        >
+                            RONY <span className="text-neon">NISHAD</span>
+                        </motion.h1>
+                        <motion.div 
+                            className="h-1 bg-neon mt-4 mx-auto"
+                            initial={{ width: 0 }}
+                            animate={{ width: "100%" }}
+                            transition={{ duration: 1.5, ease: "easeInOut" }}
+                        />
+                    </div>
+                </motion.div>
+            );
+        };
+
+        const Navbar = () => {
+            const [isOpen, setIsOpen] = useState(false);
+            const navItems = ['Home', 'About', 'Skills', 'Projects', 'Services', 'Contact'];
+
+            const scrollToSection = (id) => {
+                const element = document.getElementById(id.toLowerCase());
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                    setIsOpen(false);
+                }
+            };
+
+            return (
+                <nav className="fixed w-full z-50 glass-nav transition-all duration-300">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex items-center justify-between h-20">
+                            <div className="flex-shrink-0 cursor-pointer" onClick={() => scrollToSection('home')}>
+                                <h1 className="text-2xl font-bold font-mono tracking-tighter">
+                                    RONY<span className="text-neon">.DEV</span>
+                                </h1>
+                            </div>
+                            
+                            {/* Desktop Menu */}
+                            <div className="hidden md:block">
+                                <div className="ml-10 flex items-baseline space-x-8">
+                                    {navItems.map((item) => (
+                                        <button
+                                            key={item}
+                                            onClick={() => scrollToSection(item)}
+                                            className="text-gray-300 hover:text-neon px-3 py-2 rounded-md text-sm font-medium transition-all duration-300 hover:tracking-widest relative group"
+                                        >
+                                            {item}
+                                            <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-neon transition-all duration-300 group-hover:w-full"></span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Mobile menu button */}
+                            <div className="md:hidden">
+                                <button
+                                    onClick={() => setIsOpen(!isOpen)}
+                                    className="text-gray-300 hover:text-white focus:outline-none"
+                                >
+                                    <i data-lucide={isOpen ? "x" : "menu"} className="w-8 h-8"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Mobile Menu */}
+                    <AnimatePresence>
+                        {isOpen && (
+                            <motion.div 
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: "auto" }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="md:hidden glass border-t border-gray-800"
+                            >
+                                <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                                    {navItems.map((item) => (
+                                        <button
+                                            key={item}
+                                            onClick={() => scrollToSection(item)}
+                                            className="text-gray-300 hover:text-neon block px-3 py-2 rounded-md text-base font-medium w-full text-left"
+                                        >
+                                            {item}
+                                        </button>
+                                    ))}
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </nav>
+            );
+        };
+
+        const Hero = () => {
+            const [textIndex, setTextIndex] = useState(0);
+            const roles = ["Web Developer", "App Designer", "UI/UX Expert", "Digital Creator"];
+            const [displayText, setDisplayText] = useState("");
+            const [isDeleting, setIsDeleting] = useState(false);
+
+            useEffect(() => {
+                const currentRole = roles[textIndex];
+                const typeSpeed = isDeleting ? 50 : 100;
+
+                const timer = setTimeout(() => {
+                    if (!isDeleting && displayText === currentRole) {
+                        setTimeout(() => setIsDeleting(true), 1500);
+                    } else if (isDeleting && displayText === "") {
+                        setIsDeleting(false);
+                        setTextIndex((prev) => (prev + 1) % roles.length);
+                    } else {
+                        setDisplayText(
+                            currentRole.substring(0, displayText.length + (isDeleting ? -1 : 1))
+                        );
+                    }
+                }, typeSpeed);
+
+                return () => clearTimeout(timer);
+            }, [displayText, isDeleting, textIndex]);
+
+            return (
+                <section id="home" className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
+                    {/* Background Particles (Simulated) */}
+                    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                        {[...Array(20)].map((_, i) => (
+                            <motion.div
+                                key={i}
+                                className="absolute rounded-full bg-neon opacity-10 blur-xl"
+                                style={{
+                                    width: Math.random() * 100 + 50,
+                                    height: Math.random() * 100 + 50,
+                                    left: `${Math.random() * 100}%`,
+                                    top: `${Math.random() * 100}%`,
+                                }}
+                                animate={{
+                                    y: [0, -50, 0],
+                                    x: [0, 30, 0],
+                                    scale: [1, 1.2, 1],
+                                }}
+                                transition={{
+                                    duration: Math.random() * 10 + 5,
+                                    repeat: Infinity,
+                                    ease: "easeInOut",
+                                }}
+                            />
+                        ))}
+                    </div>
+
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
+                        <div className="grid md:grid-cols-2 gap-12 items-center">
+                            <motion.div
+                                initial={{ opacity: 0, x: -50 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ duration: 0.8 }}
+                            >
+                                <h2 className="text-neon text-xl md:text-2xl font-mono mb-4">Hello, I'm</h2>
+                                <h1 className="text-5xl md:text-7xl font-bold mb-6 text-white leading-tight">
+                                    Rony <span className="text-transparent bg-clip-text bg-gradient-to-r from-neon to-purple-600">Nishad</span>
+                                </h1>
+                                <div className="text-2xl md:text-3xl text-gray-300 font-light mb-8 h-10">
+                                    I am a <span className="text-white font-semibold border-r-2 border-neon pr-1">{displayText}</span>
+                                </div>
+                                <p className="text-gray-400 max-w-lg mb-8 text-lg">
+                                    Creative Developer | Designer | Digital Creator. 
+                                    Turning complex ideas into premium digital experiences.
+                                </p>
+                                <div className="flex gap-4">
+                                    <button onClick={() => document.getElementById('contact').scrollIntoView()} className="bg-neon text-black px-8 py-3 rounded-full font-bold hover:shadow-[0_0_20px_rgba(0,243,255,0.5)] transition-all transform hover:scale-105">
+                                        Hire Me
+                                    </button>
+                                    <button className="border border-neon text-neon px-8 py-3 rounded-full font-bold hover:bg-neon hover:text-black transition-all transform hover:scale-105 flex items-center gap-2">
+                                        Download CV <i data-lucide="download" className="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </motion.div>
+
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.8 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ duration: 0.8 }}
+                                className="hidden md:flex justify-center"
+                            >
+                                <div className="relative w-96 h-96">
+                                    {/* Abstract placeholder for photo */}
+                                    <div className="absolute inset-0 bg-gradient-to-tr from-neon to-purple-600 rounded-full blur-2xl opacity-20 animate-pulse"></div>
+                                    <div className="relative w-full h-full rounded-2xl overflow-hidden border-2 border-gray-800 bg-gray-900 neon-box animate-float flex items-center justify-center">
+                                         {/* Photo Placeholder */}
+                                         <div className="text-center p-8">
+                                            <i data-lucide="user" className="w-24 h-24 text-gray-600 mx-auto mb-4"></i>
+                                            <p className="text-gray-500 font-mono">Rony Nishad</p>
+                                         </div>
+                                    </div>
+                                    {/* Floating elements */}
+                                    <motion.div 
+                                        className="absolute -top-6 -right-6 glass p-4 rounded-xl text-neon border border-gray-700"
+                                        animate={{ y: [0, 10, 0] }}
+                                        transition={{ duration: 3, repeat: Infinity }}
+                                    >
+                                        <i data-lucide="code-2" className="w-8 h-8"></i>
+                                    </motion.div>
+                                    <motion.div 
+                                        className="absolute -bottom-6 -left-6 glass p-4 rounded-xl text-purple-400 border border-gray-700"
+                                        animate={{ y: [0, -10, 0] }}
+                                        transition={{ duration: 4, repeat: Infinity }}
+                                    >
+                                        <i data-lucide="palette" className="w-8 h-8"></i>
+                                    </motion.div>
+                                </div>
+                            </motion.div>
+                        </div>
+                    </div>
+                    
+                    {/* Scroll Down Indicator */}
+                    <motion.div 
+                        className="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-gray-500"
+                        animate={{ y: [0, 10, 0] }}
+                        transition={{ duration: 2, repeat: Infinity }}
+                    >
+                        <i data-lucide="chevrons-down" className="w-8 h-8"></i>
+                    </motion.div>
+                </section>
+            );
+        };
+
+        const About = () => {
+            return (
+                <section id="about" className="py-20 relative bg-darkBg">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <motion.div 
+                            initial={{ opacity: 0, y: 50 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6 }}
+                            viewport={{ once: true }}
+                            className="grid md:grid-cols-2 gap-16 items-center"
+                        >
+                            <div className="relative">
+                                <div className="w-full h-[400px] rounded-lg overflow-hidden glass neon-box relative">
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent z-10"></div>
+                                    <div className="h-full w-full bg-gray-800 flex items-center justify-center">
+                                        <span className="text-gray-600">Profile Image Placeholder</span>
+                                    </div>
+                                    <div className="absolute bottom-6 left-6 z-20">
+                                        <h3 className="text-2xl font-bold">Rony Nishad</h3>
+                                        <p className="text-neon">Full Stack Developer</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <h2 className="text-neon font-mono mb-2">01. ABOUT ME</h2>
+                                <h3 className="text-4xl font-bold mb-6">Transforming Vision into <br/> Digital Reality</h3>
+                                <p className="text-gray-400 mb-6 leading-relaxed">
+                                    I'm Rony Nishad, a passionate developer who loves creating modern apps, stylish websites, and digital experiences. 
+                                    With a deep understanding of UI/UX principles and robust coding practices, I bridge the gap between aesthetics and functionality.
+                                </p>
+                                <p className="text-gray-400 mb-8 leading-relaxed">
+                                    I turn ideas into reality using clean code and beautiful design. Whether it's a complex web application or a mobile-first experience, 
+                                    I ensure pixel-perfect delivery.
+                                </p>
+                                
+                                <div className="grid grid-cols-2 gap-4">
+                                    {[
+                                        { label: "Experience", value: "3+ Years" },
+                                        { label: "Projects", value: "50+ Done" },
+                                        { label: "Clients", value: "30+ Happy" },
+                                        { label: "Support", value: "24/7" },
+                                    ].map((stat, idx) => (
+                                        <div key={idx} className="border-l-2 border-neon pl-4">
+                                            <h4 className="font-bold text-xl">{stat.value}</h4>
+                                            <p className="text-sm text-gray-500 uppercase">{stat.label}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Skills = () => {
+            const hardSkills = [
+                { name: "HTML / CSS / JS", pct: 95 },
+                { name: "Flutter / Firebase", pct: 85 },
+                { name: "WordPress / PHP", pct: 80 },
+                { name: "React / Node.js", pct: 75 },
+            ];
+            
+            const softSkills = [
+                { name: "UI/UX Design", pct: 90 },
+                { name: "Video Editing", pct: 70 },
+                { name: "Graphic Design", pct: 85 },
+                { name: "Marketing", pct: 65 },
+            ];
+
+            return (
+                <section id="skills" className="py-20 bg-black relative overflow-hidden">
+                    {/* Background decoration */}
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-neon opacity-5 rounded-full blur-3xl"></div>
+
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                        <div className="text-center mb-16">
+                            <h2 className="text-neon font-mono mb-2">02. MY EXPERTISE</h2>
+                            <h3 className="text-4xl font-bold">Skills & Technologies</h3>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-12">
+                            {/* Bars */}
+                            <div>
+                                <h4 className="text-2xl font-bold mb-8 flex items-center gap-2">
+                                    <i data-lucide="code" className="text-neon"></i> Coding Skills
+                                </h4>
+                                <div className="space-y-6">
+                                    {hardSkills.map((skill, idx) => (
+                                        <div key={idx}>
+                                            <div className="flex justify-between mb-2">
+                                                <span className="font-medium">{skill.name}</span>
+                                                <span className="text-neon">{skill.pct}%</span>
+                                            </div>
+                                            <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+                                                <motion.div 
+                                                    initial={{ width: 0 }}
+                                                    whileInView={{ width: `${skill.pct}%` }}
+                                                    transition={{ duration: 1, delay: 0.2 }}
+                                                    className="h-full bg-neon shadow-[0_0_10px_#00f3ff]"
+                                                ></motion.div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Circles */}
+                            <div>
+                                <h4 className="text-2xl font-bold mb-8 flex items-center gap-2">
+                                    <i data-lucide="pen-tool" className="text-neon"></i> Creative Skills
+                                </h4>
+                                <div className="grid grid-cols-2 gap-6">
+                                    {softSkills.map((skill, idx) => (
+                                        <div key={idx} className="glass p-6 rounded-xl flex flex-col items-center justify-center text-center hover:bg-gray-900 transition-colors group">
+                                            <div className="relative w-24 h-24 mb-4 flex items-center justify-center">
+                                                <svg className="w-full h-full transform -rotate-90">
+                                                    <circle cx="48" cy="48" r="40" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-gray-800" />
+                                                    <motion.circle 
+                                                        cx="48" cy="48" r="40" 
+                                                        stroke="#00f3ff" 
+                                                        strokeWidth="6" 
+                                                        fill="transparent"
+                                                        strokeDasharray={251.2}
+                                                        strokeDashoffset={251.2}
+                                                        whileInView={{ strokeDashoffset: 251.2 - (251.2 * skill.pct / 100) }}
+                                                        transition={{ duration: 1.5, delay: 0.2 }}
+                                                        className="drop-shadow-[0_0_5px_rgba(0,243,255,0.5)]"
+                                                    />
+                                                </svg>
+                                                <span className="absolute text-lg font-bold">{skill.pct}%</span>
+                                            </div>
+                                            <h5 className="font-medium group-hover:text-neon transition-colors">{skill.name}</h5>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Projects = () => {
+            const projectList = [
+                { title: "PVC Card Printing", category: "Web App", icon: "printer", desc: "A specialized e-commerce platform for custom card printing services." },
+                { title: "Voice Chat App", category: "Flutter + Firebase", icon: "mic", desc: "Real-time voice communication application with secure auth." },
+                { title: "Digital Tool Suite", category: "SaaS Platform", icon: "box", desc: "Collection of utility tools for digital nomads and creators." },
+                { title: "Portfolio Builder", category: "React App", icon: "layout", desc: "No-code builder for developers to showcase their work." },
+                { title: "Story Creator", category: "YouTube Tool", icon: "video", desc: "Editor to create engaging stories for social media platforms." },
+            ];
+
+            return (
+                <section id="projects" className="py-20 bg-darkBg">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-16">
+                            <h2 className="text-neon font-mono mb-2">03. PORTFOLIO</h2>
+                            <h3 className="text-4xl font-bold">Featured Projects</h3>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                            {projectList.map((project, idx) => (
+                                <motion.div
+                                    key={idx}
+                                    whileHover={{ y: -10, rotateX: 5, rotateY: 5 }}
+                                    className="glass rounded-xl overflow-hidden group border border-gray-800 hover:border-neon transition-all duration-300"
+                                >
+                                    <div className="h-48 bg-gray-900 relative overflow-hidden flex items-center justify-center">
+                                        <div className="absolute inset-0 bg-neon opacity-5 group-hover:opacity-10 transition-opacity"></div>
+                                        <i data-lucide={project.icon} className="w-16 h-16 text-gray-700 group-hover:text-neon transition-colors duration-300 transform group-hover:scale-110"></i>
+                                    </div>
+                                    <div className="p-6">
+                                        <div className="text-xs font-mono text-neon mb-2">{project.category}</div>
+                                        <h4 className="text-xl font-bold mb-3">{project.title}</h4>
+                                        <p className="text-gray-400 text-sm mb-4">{project.desc}</p>
+                                        <button className="text-white hover:text-neon font-medium flex items-center gap-1 transition-colors">
+                                            View Project <i data-lucide="arrow-right" className="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Services = () => {
+            const services = [
+                { title: "Web Development", icon: "globe" },
+                { title: "App Development", icon: "smartphone" },
+                { title: "WP Customization", icon: "settings" },
+                { title: "Video Editing", icon: "film" },
+                { title: "UI/UX Design", icon: "pen-tool" },
+                { title: "Digital Marketing", icon: "trending-up" },
+            ];
+
+            return (
+                <section id="services" className="py-20 bg-black">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-16">
+                            <h2 className="text-neon font-mono mb-2">04. SERVICES</h2>
+                            <h3 className="text-4xl font-bold">What I Offer</h3>
+                        </div>
+
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                            {services.map((service, idx) => (
+                                <motion.div
+                                    key={idx}
+                                    whileHover={{ scale: 1.05 }}
+                                    className="glass p-8 rounded-xl border border-gray-800 hover:border-neon text-center group cursor-pointer"
+                                >
+                                    <div className="w-16 h-16 mx-auto mb-6 bg-gray-900 rounded-full flex items-center justify-center text-neon group-hover:bg-neon group-hover:text-black transition-all duration-300 shadow-[0_0_15px_rgba(0,243,255,0.2)]">
+                                        <i data-lucide={service.icon} className="w-8 h-8"></i>
+                                    </div>
+                                    <h4 className="text-lg font-bold group-hover:text-neon transition-colors">{service.title}</h4>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Testimonials = () => {
+            const [current, setCurrent] = useState(0);
+            const reviews = [
+                { name: "Amit Singh", role: "CEO, TechCorp", text: "Rony delivered an exceptional website that perfectly represents our brand. The animations are buttery smooth!" },
+                { name: "Sarah Jenkins", role: "Marketing Director", text: "Professional, timely, and incredibly creative. The UI/UX design exceeded our expectations." },
+                { name: "Rahul Verma", role: "Startup Founder", text: "The mobile app design is top-notch. Rony understands user flow better than anyone we've worked with." },
+            ];
+
+            useEffect(() => {
+                const timer = setInterval(() => {
+                    setCurrent((prev) => (prev + 1) % reviews.length);
+                }, 5000);
+                return () => clearInterval(timer);
+            }, []);
+
+            return (
+                <section id="testimonials" className="py-20 bg-darkBg relative">
+                    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                        <i data-lucide="quote" className="w-12 h-12 text-neon mx-auto mb-8 opacity-50"></i>
+                        
+                        <div className="relative h-64 overflow-hidden">
+                            <AnimatePresence mode='wait'>
+                                <motion.div
+                                    key={current}
+                                    initial={{ opacity: 0, x: 50 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: -50 }}
+                                    transition={{ duration: 0.5 }}
+                                    className="absolute w-full"
+                                >
+                                    <p className="text-xl md:text-2xl text-gray-300 italic mb-8 leading-relaxed">
+                                        "{reviews[current].text}"
+                                    </p>
+                                    <div>
+                                        <h4 className="text-white font-bold text-lg">{reviews[current].name}</h4>
+                                        <p className="text-neon text-sm">{reviews[current].role}</p>
+                                    </div>
+                                </motion.div>
+                            </AnimatePresence>
+                        </div>
+
+                        <div className="flex justify-center gap-2 mt-4">
+                            {reviews.map((_, idx) => (
+                                <button 
+                                    key={idx} 
+                                    onClick={() => setCurrent(idx)}
+                                    className={`w-3 h-3 rounded-full transition-all ${idx === current ? 'bg-neon w-8' : 'bg-gray-700'}`}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Contact = () => {
+            return (
+                <section id="contact" className="py-20 bg-black relative">
+                     <div className="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-neon/10 to-transparent pointer-events-none"></div>
+
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                        <div className="text-center mb-16">
+                            <h2 className="text-neon font-mono mb-2">05. GET IN TOUCH</h2>
+                            <h3 className="text-4xl font-bold">Let's Work Together</h3>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-12">
+                            {/* Contact Info */}
+                            <div className="space-y-8">
+                                <h4 className="text-2xl font-bold mb-6">Contact Details</h4>
+                                <div className="flex items-center gap-4 glass p-4 rounded-lg border border-gray-800 hover:border-neon transition-colors">
+                                    <div className="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center text-neon">
+                                        <i data-lucide="phone" className="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-gray-400">Phone</p>
+                                        <p className="text-lg font-bold">9934467849</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-4 glass p-4 rounded-lg border border-gray-800 hover:border-neon transition-colors">
+                                    <div className="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center text-neon">
+                                        <i data-lucide="mail" className="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-gray-400">Email</p>
+                                        <p className="text-lg font-bold break-all">bkumar16821@gmail.com</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-4 glass p-4 rounded-lg border border-gray-800 hover:border-neon transition-colors">
+                                    <div className="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center text-neon">
+                                        <i data-lucide="map-pin" className="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-gray-400">Location</p>
+                                        <p className="text-lg font-bold">India</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Form */}
+                            <form className="glass p-8 rounded-2xl border border-gray-800 shadow-2xl" onSubmit={(e) => e.preventDefault()}>
+                                <div className="space-y-6">
+                                    <div className="relative group">
+                                        <input type="text" placeholder="Your Name" className="w-full bg-gray-900/50 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-neon transition-all" />
+                                    </div>
+                                    <div className="relative group">
+                                        <input type="email" placeholder="Your Email" className="w-full bg-gray-900/50 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-neon transition-all" />
+                                    </div>
+                                    <div className="relative group">
+                                        <input type="tel" placeholder="Phone Number" className="w-full bg-gray-900/50 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-neon transition-all" />
+                                    </div>
+                                    <div className="relative group">
+                                        <textarea rows="4" placeholder="Your Message" className="w-full bg-gray-900/50 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-neon transition-all"></textarea>
+                                    </div>
+                                    <button className="w-full bg-neon text-black font-bold py-4 rounded-lg hover:shadow-[0_0_20px_rgba(0,243,255,0.4)] transition-all transform hover:-translate-y-1">
+                                        Send Message
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Footer = () => {
+            return (
+                <footer className="bg-darkBg border-t border-gray-900 py-12">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex flex-col md:flex-row justify-between items-center">
+                            <div className="mb-6 md:mb-0">
+                                <h2 className="text-2xl font-bold font-mono">RONY<span className="text-neon">.DEV</span></h2>
+                                <p className="text-gray-500 text-sm mt-2">Creating the future, one pixel at a time.</p>
+                            </div>
+
+                            <div className="flex gap-6 mb-6 md:mb-0">
+                                {['facebook', 'instagram', 'youtube', 'linkedin'].map((social) => (
+                                    <a key={social} href="#" className="text-gray-400 hover:text-neon transform hover:scale-110 transition-all">
+                                        <i data-lucide={social} className="w-6 h-6"></i>
+                                    </a>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="border-t border-gray-900 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-gray-600">
+                            <p>&copy; 2024 Rony Nishad. All rights reserved.</p>
+                            <div className="flex gap-6 mt-4 md:mt-0">
+                                <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
+                                <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
+                            </div>
+                        </div>
+                    </div>
+                </footer>
+            );
+        };
+
+        const App = () => {
+            const [loading, setLoading] = useState(true);
+            
+            useLucide(); // Initialize icons
+
+            return (
+                <div className="antialiased min-h-screen">
+                    <CustomCursor />
+                    {loading && <Loader setLoading={setLoading} />}
+                    
+                    {!loading && (
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 1 }}
+                        >
+                            <Navbar />
+                            <Hero />
+                            <About />
+                            <Skills />
+                            <Projects />
+                            <Services />
+                            <Testimonials />
+                            <Contact />
+                            <Footer />
+                        </motion.div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
